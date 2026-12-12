@@ -192,10 +192,12 @@ a {
 
 h1 {
     font-size: clamp(36px, 6vw, 64px);
-    line-height: 1.04;
+    /* room for Vietnamese marks above and below: the gradient is clipped to this box */
+    line-height: 1.3;
+    padding: .08em .04em .12em 0;
     letter-spacing: -.035em;
     font-weight: 800;
-    margin: 0 0 12px;
+    margin: -.08em 0 4px;
     width: fit-content;
     max-width: 100%;
     background: linear-gradient(90deg, #fff, #8e9aff 60%, #6ee7d8);
