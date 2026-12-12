@@ -132,9 +132,7 @@ a {
 .brand-mark {
     width: 28px;
     height: 28px;
-    border-radius: 7px;
-    background: #fff url(../favicon.png) center / 22px no-repeat;
-    box-shadow: 0 0 0 1px #ffffff1f;
+    background: url(../logo.svg) center / contain no-repeat;
 }
 
 .lang {
