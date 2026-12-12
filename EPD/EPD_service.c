@@ -15,6 +15,7 @@
 #include <string.h>
 
 #include "app_scheduler.h"
+#include "app_timer.h"
 #include "ble_srv_common.h"
 #include "main.h"
 #include "nrf_delay.h"
@@ -65,21 +66,35 @@ static int8_t room_temperature(epd_model_t* epd) {
 }
 
 #ifndef GUI_NO_RANDOM
-// A byte from the chip's hardware random number generator (thermal noise).
+// A second stream, seeded from the battery voltage, the room temperature, the time and the RTC
+// counter (1/32768 s), is mixed
+// into the hardware bytes. XOR with an independent stream keeps the bytes uniform; the hardware
+// generator alone is already truly random, so this matters only if it ever fails to answer.
+static uint32_t m_mix = 0x9E3779B9;
+
+static void random_seed(uint16_t voltage, int8_t temperature, uint32_t timestamp) {
+    m_mix ^= ((uint32_t)voltage << 16) ^ ((uint32_t)(uint8_t)temperature << 8) ^ timestamp;
+    m_mix ^= app_timer_cnt_get() * 2654435761u;
+    if (m_mix == 0) m_mix = 0x9E3779B9;
+}
+
+static uint8_t random_mix(void) {  // xorshift32
+    m_mix ^= m_mix << 13;
+    m_mix ^= m_mix >> 17;
+    m_mix ^= m_mix << 5;
+    return (uint8_t)(m_mix >> 24);
+}
+
+// A byte from the chip's hardware random number generator (thermal noise), mixed as above.
 static uint8_t random_byte(void) {
-    static uint32_t fallback = 0x9E3779B9;
     uint8_t available = 0, b;
     for (uint16_t tries = 0; tries < 1000; tries++) {
         if (sd_rand_application_bytes_available_get(&available) == NRF_SUCCESS && available > 0 &&
             sd_rand_application_vector_get(&b, 1) == NRF_SUCCESS)
-            return b;
+            return b ^ random_mix();
         nrf_delay_us(100);
     }
-    // not expected: the generator refills within microseconds
-    fallback ^= fallback << 13;
-    fallback ^= fallback >> 17;
-    fallback ^= fallback << 5;
-    return (uint8_t)fallback;
+    return random_mix();  // not expected: the generator refills within microseconds
 }
 
 // uniform in [0, n), n <= 256
@@ -115,9 +130,13 @@ static void epd_gui_update(void* p_event_data, uint16_t event_size) {
 
 #ifndef GUI_NO_RANDOM
     if (data.mode == MODE_RANDOM) {
+        random_seed(data.voltage, data.temperature, data.timestamp);
         // rejection sampling keeps every outcome equally likely
         for (uint8_t i = 0; i < 2; i++) data.dice[i] = random_below(6) + 1;
-        data.card = random_below(52);
+        data.cards[0] = random_below(52);
+        do {
+            data.cards[1] = random_below(52);
+        } while (data.cards[1] == data.cards[0]);
         for (uint8_t i = 0; i < 6; i++) data.numbers[i] = random_below(100);
     }
 #endif

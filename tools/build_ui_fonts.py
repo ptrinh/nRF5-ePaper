@@ -30,7 +30,7 @@ FONTS = [
     ("font_ui_b16", "bold", 16, ASCII + "á"),  # day numbers, year, month
     ("font_ui_b20", "bold", 20, " 0123456789/.:-"),  # date under the clock
     ("font_ui_b22", "bold", 22, ASCII + "ủậứưăáả", ASCII),  # weekday under the clock
-    ("font_ui_b32", "bold", 32, " 0123456789"),  # random numbers
+    ("font_ui_b32", "bold", 32, " 0123456789", None),  # random numbers (not in GUI_NO_RANDOM builds)
     ("font_ui_digits", "bold", 108, "0123456789"),  # clock digits
 ]
 
@@ -101,7 +101,9 @@ def main():
                 return f.read()
 
         for name, weight, size, chars, *no_vi in FONTS:
-            if no_vi:
+            if no_vi and no_vi[0] is None:
+                parts.append("#ifndef GUI_NO_RANDOM\n" + convert(name, weight, size, chars) + "#endif\n")
+            elif no_vi:
                 parts.append("#ifndef GUI_NO_VI\n" + convert(name, weight, size, chars) + "#else\n" +
                              convert(name, weight, size, no_vi[0]) + "#endif\n")
             else:

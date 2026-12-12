@@ -77,7 +77,7 @@ int main(int argc, char** argv) {
         const char* v = i + 1 < argc ? argv[i + 1] : "";
         if (!strcmp(a, "--mode")) { data.mode = !strcmp(v, "clock") ? MODE_CLOCK : !strcmp(v, "random") ? MODE_RANDOM : MODE_CALENDAR; i++; }
         else if (!strcmp(a, "--seed")) { seed = atoi(v); i++; }
-        else if (!strcmp(a, "--card")) { card = atoi(v); i++; }
+        else if (!strcmp(a, "--card")) { int c0, c1; if (sscanf(v, "%d,%d", &c0, &c1) == 2) card = c0 + 100 * c1; i++; }
         else if (!strcmp(a, "--dice")) { sscanf(v, "%d,%d", &d0, &d1); i++; }
         else if (!strcmp(a, "--temp")) { data.temperature = atoi(v); i++; }
         else if (!strcmp(a, "--lang")) { data.lang = !strcmp(v, "en") ? GUI_LANG_EN : !strcmp(v, "zh") ? GUI_LANG_ZH : GUI_LANG_VI; i++; }
@@ -97,9 +97,9 @@ int main(int argc, char** argv) {
     data.timestamp = (uint32_t)timegm(&tm);  // the firmware keeps local time in its timestamp
 
     srand(seed);
-    data.dice[0] = rand() % 6 + 1; data.dice[1] = rand() % 6 + 1; data.card = rand() % 52;
+    data.dice[0] = rand() % 6 + 1; data.dice[1] = rand() % 6 + 1; data.cards[0] = rand() % 52; data.cards[1] = (data.cards[0] + 1 + rand() % 51) % 52;
     for (int k = 0; k < 6; k++) data.numbers[k] = rand() % 100;
-    if (card >= 0) data.card = card;
+    if (card >= 0) { data.cards[0] = card % 100; data.cards[1] = card / 100; }
     if (d0) { data.dice[0] = d0; data.dice[1] = d1; }
 
     fb_w = data.width; fb_h = data.height;

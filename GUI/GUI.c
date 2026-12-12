@@ -878,28 +878,33 @@ static void S_DrawDie(Adafruit_GFX* gfx, int16_t x, int16_t y, int16_t size, uin
     }
 }
 
-static void S_DrawCard(Adafruit_GFX* gfx, int16_t x, int16_t y, int16_t w, int16_t h, uint8_t card) {
+// covered: only the left part shows (another card lies on it), so the bottom-right index is left out
+static void S_DrawCard(Adafruit_GFX* gfx, int16_t x, int16_t y, int16_t w, int16_t h, uint8_t card, bool covered) {
     static const char* const ranks[13] = {"A", "2", "3", "4", "5", "6", "7", "8", "9", "10", "J", "Q", "K"};
     uint8_t rank = card % 13, suit = (card / 13) % 4;
     uint16_t color = (suit == 1 || suit == 2) ? GFX_RED : GFX_BLACK;
+    GFX_fillRoundRect(gfx, x, y, w, h, 7, GFX_WHITE);  // cards may overlap
     GFX_drawRoundRect(gfx, x, y, w, h, 7, GFX_BLACK);
     GFX_drawRoundRect(gfx, x + 1, y + 1, w - 2, h - 2, 6, GFX_BLACK);
     // corners
-    S_TextCentered(gfx, x + 17, y + 23, font_ui_b22, color, ranks[rank]);
-    S_DrawSuit(gfx, x + 17, y + 35, 6, suit, color);
-    S_TextCentered(gfx, x + w - 17, y + h - 22, font_ui_b22, color, ranks[rank]);
-    S_DrawSuit(gfx, x + w - 17, y + h - 11, 6, suit, color);
+    S_TextCentered(gfx, x + 15, y + 23, font_ui_b22, color, ranks[rank]);
+    S_DrawSuit(gfx, x + 15, y + 35, 6, suit, color);
+    if (!covered) {
+        S_TextCentered(gfx, x + w - 15, y + h - 22, font_ui_b22, color, ranks[rank]);
+        S_DrawSuit(gfx, x + w - 15, y + h - 11, 6, suit, color);
+    }
     // middle
-    S_DrawSuit(gfx, x + w / 2, y + h / 2, 17, suit, color);
+    S_DrawSuit(gfx, x + w / 2, y + h / 2, 13, suit, color);
 }
 
 static void S_DrawRandom(Adafruit_GFX* gfx, gui_data_t* data) {
     char buf[4];
     const int16_t W = data->height, H = data->width, half = W / 2;
-    // left half: two dice and a card
-    S_DrawDie(gfx, 10, 10, 48, data->dice[0]);
-    S_DrawDie(gfx, 10, H - 10 - 48, 48, data->dice[1]);
-    S_DrawCard(gfx, 70, 6, 72, H - 12, data->card);
+    // left half: two dice, and two cards held like a hand (the first shows its corner)
+    S_DrawDie(gfx, 6, 14, 40, data->dice[0]);
+    S_DrawDie(gfx, 6, H - 14 - 40, 40, data->dice[1]);
+    S_DrawCard(gfx, 52, 6, 58, H - 12, data->cards[0], true);
+    S_DrawCard(gfx, 86, 6, 58, H - 12, data->cards[1], false);
     // right half: six numbers
     GFX_drawFastVLine(gfx, half + 2, 8, H - 16, GFX_RED);
     GFX_drawFastVLine(gfx, half + 3, 8, H - 16, GFX_RED);

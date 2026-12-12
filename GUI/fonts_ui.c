@@ -443,6 +443,7 @@ const uint8_t font_ui_b22[2102] U8G2_FONT_SECTION("font_ui_b22") =
   "\210\244\206\10\0~\11k\324\266`t`d\0\0\0\4\377\377\0";
 #endif
 
+#ifndef GUI_NO_RANDOM
 /*
   Fontname: -font_ui_b32-medium-r-normal--32-320-75-75-p-0-iso10646-1
   Copyright: (null)
@@ -462,6 +463,7 @@ const uint8_t font_ui_b32[370] U8G2_FONT_SECTION("font_ui_b32") =
   "U\261)T\204T\21bD\210\21!U\244\20\241u\310\330\24*Q\214D\61\235\225(T\304\15\263"
   "S\0\71(\320\266\134\6\223-*S\244T\211b$\212\221(F\242\30\211R&\312\234x\342\250\10"
   "a\232\220\42S\321*\205\306\0\0\0\0\4\377\377\0";
+#endif
 
 /*
   Fontname: -font_ui_digits-medium-r-normal--108-1080-75-75-p-0-iso10646-1
