@@ -29,6 +29,8 @@ jobs:
         run: |
           make -f Makefile.nRF52 GNU_INSTALL_ROOT="${{ steps.gcc.outputs.path }}/" GNU_VERSION=9.3.1
           arm-none-eabi-size _build/nrf52811_xxaa.out
+          echo "== largest symbols"; arm-none-eabi-nm --size-sort -S -r _build/nrf52811_xxaa.out | head -70
+          echo "== by object"; arm-none-eabi-size -t _build/nrf52811_xxaa/*.o | sort -n | tail -45
       - name: Install uv
         uses: astral-sh/setup-uv@v6
       - name: Package OTA update
