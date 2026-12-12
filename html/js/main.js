@@ -442,8 +442,11 @@ function handleNotify(value, idx) {
     } else if (msg.startsWith('gui=')) {
       guiOptionsSupport = msg.includes('gui=1');
       partialRefresh = msg.includes('pr=1');
-      // builds without Chinese fonts report zh=0
-      document.querySelector('#guiLang option[value="2"]').disabled = msg.includes('zh=0');
+      // languages of this firmware build, bit 0 Vietnamese, 1 English, 2 Chinese
+      const l = msg.match(/ l=(\d+)/);
+      const langs = l ? parseInt(l[1]) : 7;
+      for (const opt of document.querySelectorAll('#guiLang option'))
+        opt.disabled = !(langs & (1 << parseInt(opt.value)));
       updateButtonStatus();
     } else if (debugMode && msg.startsWith('t=') && msg.length > 2) {
       const ts = parseInt(msg.substring(2)) + new Date().getTimezoneOffset() * 60;

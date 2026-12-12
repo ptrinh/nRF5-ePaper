@@ -439,6 +439,13 @@ static void DrawClock(Adafruit_GFX* gfx, tm_t* tm, struct Lunar_Date* Lunar, gui
 #define IS_ZH(data) ((data)->lang == GUI_LANG_ZH)
 #endif
 
+// GUI_NO_VI leaves out Vietnamese: its glyphs, holidays and lunar tables.
+#ifdef GUI_NO_VI
+#define IS_VI(data) 0
+#else
+#define IS_VI(data) ((data)->lang == GUI_LANG_VI)
+#endif
+
 // Indexed by gui_lang_t. Chinese text uses the wqy fonts, which only hold the characters of tools/font.txt.
 static const char* const S_WeekdayShort[3][7] = {
     {"CN", "T2", "T3", "T4", "T5", "T6", "T7"},
@@ -466,6 +473,7 @@ typedef struct {
     const char* name;
 } S_Holiday;
 
+#ifndef GUI_NO_VI
 // Vietnam
 static const S_Holiday S_HolidaysVI[] = {
     {1, 1, 1, "Năm mới"},        {2, 14, 0, "Valentine"},  {3, 8, 0, "Quốc tế Phụ nữ"}, {4, 30, 1, "Thống nhất"},
@@ -477,6 +485,7 @@ static const S_Holiday S_HolidaysVILunar[] = {
     {3, 10, 1, "Giỗ Tổ"},    {4, 15, 0, "Phật đản"},  {5, 5, 0, "Đoan ngọ"},   {7, 15, 0, "Vu Lan"},
     {8, 15, 0, "Trung thu"}, {12, 23, 0, "Ông Táo"},
 };
+#endif
 // United States, fixed dates
 static const S_Holiday S_HolidaysEN[] = {
     {1, 1, 1, "New Year's Day"}, {2, 14, 0, "Valentine's"},  {6, 19, 1, "Juneteenth"},   {7, 4, 1, "July 4th"},
@@ -493,6 +502,7 @@ static const struct {
     {10, 1, 2, 1, "Columbus Day"}, {11, 4, 4, 1, "Thanksgiving"},
 };
 
+#ifndef GUI_NO_VI
 // Lunar date of the day after year/month/day
 static void S_NextDayLunar(struct Lunar_Date* lunar, uint16_t year, uint8_t month, uint8_t day) {
     if (day < thisMonthMaxDays(year, month)) {
@@ -506,6 +516,7 @@ static void S_NextDayLunar(struct Lunar_Date* lunar, uint16_t year, uint8_t mont
     }
     LUNAR_SolarToLunar(lunar, year, month, day);
 }
+#endif
 
 // Holiday of a day in the calendar that goes with the display language: Vietnam, United States
 // or China. `lunar` is the day's lunar date, or NULL when lunar info is turned off.
@@ -519,7 +530,8 @@ static const char* S_GetHoliday(gui_data_t* data, uint16_t year, uint8_t month, 
         if (year == HOLIDAY_YEAR && GetHoliday(month, day, &work)) *off = !work;
         return GetFestival(year, month, day, wday, lunar ? lunar : &none, buf) ? buf : NULL;
     }
-    if (data->lang == GUI_LANG_VI) {
+#ifndef GUI_NO_VI
+    if (IS_VI(data)) {
         if (lunar) {
             for (uint8_t i = 0; i < ARRAY_SIZE(S_HolidaysVILunar); i++) {
                 const S_Holiday* h = &S_HolidaysVILunar[i];
@@ -546,6 +558,7 @@ static const char* S_GetHoliday(gui_data_t* data, uint16_t year, uint8_t month, 
         }
         return NULL;
     }
+#endif
     for (uint8_t i = 0; i < ARRAY_SIZE(S_HolidaysENFloating); i++) {
         uint8_t nth = S_HolidaysENFloating[i].nth;
         bool match = nth == 5 ? day + 7 > thisMonthMaxDays(year, month) : (day - 1) / 7 + 1 == nth;
@@ -611,7 +624,7 @@ static const char* S_NextHoliday(gui_data_t* data, uint16_t year, uint8_t month,
             snprintf(text, sizeof(text), "离%s还有%d天", name, n);  // the font has no other wording
         } else if (!off) {
             continue;
-        } else if (data->lang == GUI_LANG_VI) {
+        } else if (IS_VI(data)) {
             snprintf(text, sizeof(text), "Ngày lễ tiếp: %02d/%02d/%d %s", d, m, y, name);
         } else {
             snprintf(text, sizeof(text), "Next: %.3s %d, %d %s", S_Month[m - 1], d, y, name);
@@ -738,7 +751,7 @@ static void S_DrawCalendar(Adafruit_GFX* gfx, tm_t* tm, struct Lunar_Date* Lunar
         if (zh)
             snprintf(buf, sizeof(buf), "%s%s年 [%s]", Lunar_StemStrig[LUNAR_GetStem(Lunar)],
                      Lunar_BranchStrig[LUNAR_GetBranch(Lunar)], Lunar_ZodiacString[LUNAR_GetZodiac(Lunar)]);
-        else if (data->lang == GUI_LANG_VI) {
+        else if (IS_VI(data)) {
             snprintf(buf, sizeof(buf), "Năm %s %s", S_Stem[LUNAR_GetStem(Lunar)], S_Branch[LUNAR_GetBranch(Lunar)]);
             GFX_setFont(gfx, info_font);
             if (GFX_getUTF8Width(gfx, buf) > W - grid_w - 5)  // the longest names only fit without the prefix
@@ -760,7 +773,7 @@ static void S_DrawCalendar(Adafruit_GFX* gfx, tm_t* tm, struct Lunar_Date* Lunar
         S_Text(gfx, x, month_y, font_ui_b16, GFX_RED, buf);
         S_Text(gfx, x + dw + 2, month_y, u8g2_font_wqy12_t_lunar, GFX_RED, "月");
     } else {
-        if (data->lang == GUI_LANG_VI)
+        if (IS_VI(data))
             snprintf(buf, sizeof(buf), "Tháng %d", month);
         else
             snprintf(buf, sizeof(buf), "%s", S_Month[month - 1]);
@@ -772,7 +785,7 @@ static void S_DrawCalendar(Adafruit_GFX* gfx, tm_t* tm, struct Lunar_Date* Lunar
                      Lunar_DateString[Lunar->Date]);
         else
             snprintf(buf, sizeof(buf), "%s %02d/%02d",
-                     data->lang == GUI_LANG_VI ? (Lunar->IsLeap ? "Nhuận" : "Âm lịch") : (Lunar->IsLeap ? "Leap" : "Lunar"),
+                     IS_VI(data) ? (Lunar->IsLeap ? "Nhuận" : "Âm lịch") : (Lunar->IsLeap ? "Leap" : "Lunar"),
                      Lunar->Date, Lunar->Month);
         S_TextCentered(gfx, panel_cx, 90, info_font, GFX_BLACK, buf);
     }
@@ -782,7 +795,7 @@ static void S_DrawCalendar(Adafruit_GFX* gfx, tm_t* tm, struct Lunar_Date* Lunar
     if (zh)
         snprintf(buf, sizeof(buf), "%d周", week);
     else
-        snprintf(buf, sizeof(buf), "%s %d", data->lang == GUI_LANG_VI ? "Tuần" : "Week", week);
+        snprintf(buf, sizeof(buf), "%s %d", IS_VI(data) ? "Tuần" : "Week", week);
     S_TextCentered(gfx, panel_cx, 109, info_font, GFX_RED, buf);
     // today's holiday takes the place of the device id
     if (today_holiday[0])
@@ -826,6 +839,9 @@ void DrawGUI(gui_data_t* data, buffer_callback callback, void* callback_data) {
 #ifdef GUI_NO_ZH
     if (data->lang == GUI_LANG_ZH) data->lang = GUI_LANG_EN;
 #endif
+#ifdef GUI_NO_VI
+    if (data->lang == GUI_LANG_VI) data->lang = GUI_LANG_ZH;  // also the default of a new tag
+#endif
 
     tm_t tm = {0};
     struct Lunar_Date Lunar;
@@ -844,7 +860,7 @@ void DrawGUI(gui_data_t* data, buffer_callback callback, void* callback_data) {
 
     bool small = small_layout(data);
     // Vietnamese uses the Vietnamese lunar calendar (UTC+7); the other languages the Chinese one (UTC+8).
-    LUNAR_SetCalendar(small && data->lang == GUI_LANG_VI);
+    LUNAR_SetCalendar(small && IS_VI(data));
     if (small) {
         // The panel is portrait; the calendar is drawn landscape.
         if (data->mode == MODE_CALENDAR)

@@ -153,12 +153,15 @@ static void epd_send_mtu(ble_epd_t* p_epd) {
 static void epd_send_caps(ble_epd_t* p_epd) {
     char buf[20] = {0};
     bool partial = p_epd->epd != NULL && p_epd->epd->drv->refresh_partial != NULL;
-#ifdef GUI_NO_ZH
-    const int zh = 0;
-#else
-    const int zh = 1;
+    // languages in this build: bit 0 Vietnamese, bit 1 English, bit 2 Chinese
+    int langs = 0x07;
+#ifdef GUI_NO_VI
+    langs &= ~0x01;
 #endif
-    snprintf(buf, sizeof(buf), "gui=1 pr=%d zh=%d", partial ? 1 : 0, zh);
+#ifdef GUI_NO_ZH
+    langs &= ~0x04;
+#endif
+    snprintf(buf, sizeof(buf), "gui=1 pr=%d l=%d", partial ? 1 : 0, langs);
     ble_epd_string_send(p_epd, (uint8_t*)buf, strlen(buf));
 }
 
