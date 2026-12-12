@@ -7,7 +7,7 @@ Firmware and a web control page that turn an nRF51/nRF52 e-paper price tag into 
 This is a fork of [tsl0922/EPD-nRF5](https://github.com/tsl0922/EPD-nRF5). It adds:
 
 - 2.9" (296×128) three-colour tags such as the Alibaba Cloud `AESL0290C` (nRF52810)
-- calendar and clock layouts in **Vietnamese, English and Chinese**
+- calendar and clock layouts in **Vietnamese and English** (Chinese too in the full build, which is too large for the 2.9" tags)
 - holidays of Vietnam, the United States or China (following the language) and a "next holiday" line
 - Vietnamese lunar calendar (UTC+7); lunar info can be turned off
 - week starting on Sunday or Monday, 180° rotation
@@ -38,9 +38,9 @@ If the tag is not in the list: move closer, check the battery (2× CR2450 in the
 
 ## 2. Update / flash the firmware
 
-The tag must already run a firmware with the Nordic DFU bootloader of this project (it advertises as `NRF_EPD_xxxx`). A tag with its factory firmware needs a first flash over SWD; see [docs/develop.md](docs/develop.md).
+Tags that already run this project's bootloader (it advertises as `NRF_EPD_xxxx` and accepts the package) update over Bluetooth as below. Tags sold with another firmware, like the `AESL0290C` from Shopee, have a bootloader with another key: nRF Connect then stops with **"Invalid object"**, and the first flash has to be done over SWD (J-Link, ST-Link, DAPLink): erase the chip and write `nrf52811_xxaa-full.hex` from the release. After that, Bluetooth updates work.
 
-1. Download the firmware: open [Actions → Firmware](https://github.com/ptrinh/nRF5-ePaper/actions/workflows/firmware.yml), open the latest green run and download the `nrf52811_xxaa` artifact (you need to be signed in to GitHub). Unzip it once to get `nrf52811_xxaa-ota.zip`; do not unzip that file.
+1. Download `nrf52811_xxaa-ota.zip` from the [latest release](https://github.com/ptrinh/nRF5-ePaper/releases) (also linked at the bottom of the control page).
 2. Install **nRF Connect for Mobile** or **nRF Device Firmware Update** (Nordic Semiconductor, iOS and Android) and copy the zip to the phone.
 3. In nRF Connect: scan, connect to `NRF_EPD_xxxx`, press **DFU**, choose `nrf52811_xxaa-ota.zip` and wait for 100%. The tag restarts by itself.
 4. Open the control page and connect again. The first time on a 2.9" tag: open **Developer mode** (link at the bottom of the page), choose the driver **2.9" (3-color, SSD1680)** and press **OK**. If the picture is upside down, turn on **Rotate 180°**.
@@ -83,7 +83,7 @@ Firmware và trang điều khiển web biến nhãn giá giấy điện tử dù
 Đây là bản fork của [tsl0922/EPD-nRF5](https://github.com/tsl0922/EPD-nRF5), bổ sung:
 
 - nhãn 2.9" (296×128) ba màu như Alibaba Cloud `AESL0290C` (nRF52810)
-- giao diện lịch và đồng hồ bằng **tiếng Việt, tiếng Anh và tiếng Trung**
+- giao diện lịch và đồng hồ bằng **tiếng Việt và tiếng Anh** (bản build đầy đủ có thêm tiếng Trung, nhưng quá lớn cho nhãn 2.9")
 - ngày lễ Việt Nam, Mỹ hoặc Trung Quốc (theo ngôn ngữ) và dòng "Ngày lễ tiếp"
 - âm lịch Việt Nam (GMT+7); có thể tắt phần âm lịch
 - đầu tuần là Chủ nhật hoặc Thứ hai, xoay màn hình 180°
@@ -106,9 +106,9 @@ Nếu không thấy nhãn trong danh sách: để gần hơn, kiểm tra pin (`A
 
 ## 2. Cập nhật / nạp firmware
 
-Nhãn phải đang chạy firmware có bootloader Nordic DFU của dự án này (tên Bluetooth là `NRF_EPD_xxxx`). Nhãn còn firmware gốc của hãng phải nạp lần đầu qua SWD; xem [docs/develop.md](docs/develop.md).
+Nhãn đã có bootloader của dự án này (tên `NRF_EPD_xxxx` và nhận gói) thì cập nhật qua Bluetooth như dưới. Nhãn bán kèm firmware khác, như `AESL0290C` trên Shopee, có bootloader dùng khoá khác: nRF Connect sẽ dừng với lỗi **"Invalid object"**, và lần nạp đầu phải dùng dây SWD (J-Link, ST-Link, DAPLink): xoá chip rồi ghi file `nrf52811_xxaa-full.hex` trong bản phát hành. Từ đó về sau cập nhật qua Bluetooth được.
 
-1. Tải firmware: mở [Actions → Firmware](https://github.com/ptrinh/nRF5-ePaper/actions/workflows/firmware.yml), vào lần chạy mới nhất có dấu xanh và tải artifact `nrf52811_xxaa` (cần đăng nhập GitHub). Giải nén một lần để lấy `nrf52811_xxaa-ota.zip`; không giải nén file này.
+1. Tải `nrf52811_xxaa-ota.zip` ở [bản phát hành mới nhất](https://github.com/ptrinh/nRF5-ePaper/releases) (có link ở cuối trang điều khiển).
 2. Cài **nRF Connect for Mobile** hoặc **nRF Device Firmware Update** (Nordic Semiconductor, có trên iOS và Android) và chép file zip vào điện thoại.
 3. Trong nRF Connect: quét, kết nối `NRF_EPD_xxxx`, bấm **DFU**, chọn `nrf52811_xxaa-ota.zip` và chờ tới 100%. Nhãn tự khởi động lại.
 4. Mở trang điều khiển và kết nối lại. Lần đầu với nhãn 2.9": mở **Chế độ nhà phát triển** (link cuối trang), chọn driver **2.9" (3-color, SSD1680)** rồi bấm **OK**. Nếu hình bị ngược, bật **Xoay 180°**.
