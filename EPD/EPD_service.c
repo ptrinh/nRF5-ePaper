@@ -21,6 +21,7 @@
 #include "nrf_gpio.h"
 #include "nrf_log.h"
 #include "nrf_pwr_mgmt.h"
+#include "nrf_soc.h"
 #include "sdk_macros.h"
 
 #if defined(S112)
@@ -55,6 +56,43 @@ static uint32_t rle_decompress_from(const uint8_t* src, uint32_t src_len, uint32
     return dst_pos;
 }
 
+// Room temperature from the chip's own sensor: the tag uses so little power that the chip stays at
+// room temperature. Falls back to the panel's sensor.
+static int8_t room_temperature(epd_model_t* epd) {
+    int32_t t;  // 0.25 degree steps
+    if (sd_temp_get(&t) == NRF_SUCCESS) return (int8_t)((t + (t >= 0 ? 2 : -2)) / 4);
+    return epd->drv->read_temp(epd);
+}
+
+#ifndef GUI_NO_RANDOM
+// A byte from the chip's hardware random number generator (thermal noise).
+static uint8_t random_byte(void) {
+    static uint32_t fallback = 0x9E3779B9;
+    uint8_t available = 0, b;
+    for (uint16_t tries = 0; tries < 1000; tries++) {
+        if (sd_rand_application_bytes_available_get(&available) == NRF_SUCCESS && available > 0 &&
+            sd_rand_application_vector_get(&b, 1) == NRF_SUCCESS)
+            return b;
+        nrf_delay_us(100);
+    }
+    // not expected: the generator refills within microseconds
+    fallback ^= fallback << 13;
+    fallback ^= fallback >> 17;
+    fallback ^= fallback << 5;
+    return (uint8_t)fallback;
+}
+
+// uniform in [0, n), n <= 256
+static uint8_t random_below(uint16_t n) {
+    uint16_t limit = 256 - 256 % n;
+    uint8_t b;
+    do {
+        b = random_byte();
+    } while (b >= limit);
+    return b % n;
+}
+#endif
+
 static void epd_gui_update(void* p_event_data, uint16_t event_size) {
     epd_gui_update_event_t* event = (epd_gui_update_event_t*)p_event_data;
     ble_epd_t* p_epd = event->p_epd;
@@ -68,12 +106,21 @@ static void epd_gui_update(void* p_event_data, uint16_t event_size) {
         .height = epd->height,
         .timestamp = event->timestamp,
         .week_start = p_epd->config.week_start,
-        .temperature = epd->drv->read_temp(epd),
+        .temperature = room_temperature(epd),
         .voltage = EPD_ReadVoltage(),
         .lang = p_epd->config.gui_lang <= GUI_LANG_ZH ? (gui_lang_t)p_epd->config.gui_lang : GUI_LANG_VI,
         .lunar = p_epd->config.gui_lunar != 0,
         .flip = p_epd->config.gui_flip == 1,
     };
+
+#ifndef GUI_NO_RANDOM
+    if (data.mode == MODE_RANDOM) {
+        // rejection sampling keeps every outcome equally likely
+        for (uint8_t i = 0; i < 2; i++) data.dice[i] = random_below(6) + 1;
+        data.card = random_below(52);
+        for (uint8_t i = 0; i < 6; i++) data.numbers[i] = random_below(100);
+    }
+#endif
 
     uint16_t dev_name_len = sizeof(data.ssid);
     uint32_t err_code = sd_ble_gap_device_name_get((uint8_t*)data.ssid, &dev_name_len);
@@ -161,7 +208,12 @@ static void epd_send_caps(ble_epd_t* p_epd) {
 #ifdef GUI_NO_ZH
     langs &= ~0x04;
 #endif
-    snprintf(buf, sizeof(buf), "gui=1 pr=%d l=%d", partial ? 1 : 0, langs);
+#ifdef GUI_NO_RANDOM
+    const int rnd = 0;
+#else
+    const int rnd = 1;
+#endif
+    snprintf(buf, sizeof(buf), "gui=1 pr=%d l=%d r=%d", partial ? 1 : 0, langs, rnd);
     ble_epd_string_send(p_epd, (uint8_t*)buf, strlen(buf));
 }
 
@@ -476,9 +528,10 @@ uint32_t ble_epd_string_send(ble_epd_t* p_epd, uint8_t* p_string, uint16_t lengt
 }
 
 void ble_epd_on_timer(ble_epd_t* p_epd, uint32_t timestamp, bool force_update) {
-    // Update calendar on 00:00:00, clock on every minute
+    // Update calendar on 00:00:00, clock on every minute, random mode every hour
     if (force_update || (p_epd->config.display_mode == MODE_CALENDAR && timestamp % 86400 == 0) ||
-        (p_epd->config.display_mode == MODE_CLOCK && timestamp % 60 == 0)) {
+        (p_epd->config.display_mode == MODE_CLOCK && timestamp % 60 == 0) ||
+        (p_epd->config.display_mode == MODE_RANDOM && timestamp % 3600 == 0)) {
         epd_gui_update_event_t event = {p_epd, timestamp, force_update};
         app_sched_event_put(&event, sizeof(epd_gui_update_event_t), epd_gui_update);
     }

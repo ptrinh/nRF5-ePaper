@@ -25,11 +25,12 @@ VIETNAMESE = VI_LOWER + VI_LOWER.upper()
 
 # name, weight, pixel size, characters[, characters of builds without Vietnamese (GUI_NO_VI)]
 FONTS = [
-    ("font_ui_r13", "regular", 13, ASCII + VIETNAMESE, ASCII),  # info text
+    ("font_ui_r13", "regular", 13, ASCII + VIETNAMESE + "°", ASCII + "°"),  # info text, temperature
     ("font_ui_r14", "regular", 14, ASCII),  # weekday header
     ("font_ui_b16", "bold", 16, ASCII + "á"),  # day numbers, year, month
     ("font_ui_b20", "bold", 20, " 0123456789/.:-"),  # date under the clock
     ("font_ui_b22", "bold", 22, ASCII + "ủậứưăáả", ASCII),  # weekday under the clock
+    ("font_ui_b32", "bold", 32, " 0123456789"),  # random numbers
     ("font_ui_digits", "bold", 108, "0123456789"),  # clock digits
 ]
 

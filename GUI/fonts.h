@@ -15,6 +15,7 @@ extern const uint8_t font_ui_r14[] U8G2_FONT_SECTION("font_ui_r14");
 extern const uint8_t font_ui_b16[] U8G2_FONT_SECTION("font_ui_b16");
 extern const uint8_t font_ui_b20[] U8G2_FONT_SECTION("font_ui_b20");
 extern const uint8_t font_ui_b22[] U8G2_FONT_SECTION("font_ui_b22");
+extern const uint8_t font_ui_b32[] U8G2_FONT_SECTION("font_ui_b32");
 extern const uint8_t font_ui_digits[] U8G2_FONT_SECTION("font_ui_digits");
 
 #endif

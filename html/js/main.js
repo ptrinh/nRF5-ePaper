@@ -6,6 +6,7 @@ let paintManager, cropManager;
 let rleSupport, debugMode;
 let partialRefresh = false; // firmware refreshes the clock without flashing
 let guiOptionsSupport = false; // firmware has display language / lunar options
+let randomSupport = false; // firmware has the random mode
 
 const EpdCmd = {
   SET_PINS: 0x00,
@@ -92,6 +93,7 @@ function resetVariables() {
   rleSupport = false;
   partialRefresh = false;
   guiOptionsSupport = false;
+  randomSupport = false;
   document.getElementById("log").value = '';
 }
 
@@ -357,6 +359,7 @@ function updateButtonStatus(forceDisabled = false) {
   document.getElementById("sendcmdbutton").disabled = status;
   document.getElementById("calendarmodebutton").disabled = status;
   document.getElementById("clockmodebutton").disabled = status;
+  document.getElementById("randommodebutton").disabled = randomSupport ? status : 'disabled';
   document.getElementById("clearscreenbutton").disabled = status;
   document.getElementById("sendimgbutton").disabled = status;
   document.getElementById("setDriverbutton").disabled = status;
@@ -441,6 +444,7 @@ function handleNotify(value, idx) {
       }
     } else if (msg.startsWith('gui=')) {
       guiOptionsSupport = msg.includes('gui=1');
+      randomSupport = msg.includes('r=1');
       partialRefresh = msg.includes('pr=1');
       // languages of this firmware build, bit 0 Vietnamese, 1 English, 2 Chinese
       const l = msg.match(/ l=(\d+)/);

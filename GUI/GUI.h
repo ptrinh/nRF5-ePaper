@@ -9,6 +9,7 @@ typedef enum {
     MODE_PICTURE = 0,
     MODE_CALENDAR = 1,
     MODE_CLOCK = 2,
+    MODE_RANDOM = 3,  // dice, a playing card and six numbers (128x296 panels)
 } display_mode_t;
 
 typedef enum {
@@ -31,6 +32,10 @@ typedef struct {
     gui_lang_t lang;
     bool lunar;  // show lunar calendar info
     bool flip;   // rotate by 180 degrees
+    // Random mode: drawn by the caller, so that every page of a frame shows the same values
+    uint8_t dice[2];     // 1-6
+    uint8_t card;        // 0-51: rank (card % 13: 0 ace .. 12 king), suit (card / 13: spades, hearts, diamonds, clubs)
+    uint8_t numbers[6];  // 0-99
 } gui_data_t;
 
 void DrawGUI(gui_data_t* data, buffer_callback callback, void* callback_data);

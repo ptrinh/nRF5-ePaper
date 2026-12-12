@@ -61,7 +61,7 @@ static void write_bmp(const char* path, int rot, int scale) {
 int main(int argc, char** argv) {
     if (argc < 2) {
         fprintf(stderr,
-                "usage: %s out.bmp [--mode calendar|clock] [--lang vi|en|zh] [--no-lunar] [--flip]\n"
+                "usage: %s out.bmp [--mode calendar|clock|random] [--seed N] [--temp C] [--lang vi|en|zh] [--no-lunar] [--flip]\n"
                 "       [--week-start 0-6] [--time \"YYYY-MM-DD HH:MM\"] [--voltage mV] [--name NAME]\n"
                 "       [--size WxH] [--scale N] [--bw]\n",
                 argv[0]);
@@ -70,12 +70,16 @@ int main(int argc, char** argv) {
     gui_data_t data = {.mode = MODE_CALENDAR, .color = 2, .width = 128, .height = 296, .voltage = 3000,
                        .temperature = 25, .lang = GUI_LANG_VI, .lunar = true};
     strcpy(data.ssid, "NRF_EPD_2CD5");
-    int scale = 3;
+    int scale = 3, seed = 1, card = -1, d0 = 0, d1 = 0;
     struct tm tm = {.tm_year = 126, .tm_mon = 11, .tm_mday = 12, .tm_hour = 10, .tm_min = 53};
     for (int i = 2; i < argc; i++) {
         const char* a = argv[i];
         const char* v = i + 1 < argc ? argv[i + 1] : "";
-        if (!strcmp(a, "--mode")) { data.mode = !strcmp(v, "clock") ? MODE_CLOCK : MODE_CALENDAR; i++; }
+        if (!strcmp(a, "--mode")) { data.mode = !strcmp(v, "clock") ? MODE_CLOCK : !strcmp(v, "random") ? MODE_RANDOM : MODE_CALENDAR; i++; }
+        else if (!strcmp(a, "--seed")) { seed = atoi(v); i++; }
+        else if (!strcmp(a, "--card")) { card = atoi(v); i++; }
+        else if (!strcmp(a, "--dice")) { sscanf(v, "%d,%d", &d0, &d1); i++; }
+        else if (!strcmp(a, "--temp")) { data.temperature = atoi(v); i++; }
         else if (!strcmp(a, "--lang")) { data.lang = !strcmp(v, "en") ? GUI_LANG_EN : !strcmp(v, "zh") ? GUI_LANG_ZH : GUI_LANG_VI; i++; }
         else if (!strcmp(a, "--no-lunar")) data.lunar = false;
         else if (!strcmp(a, "--flip")) data.flip = true;
@@ -92,6 +96,12 @@ int main(int argc, char** argv) {
     }
     data.timestamp = (uint32_t)timegm(&tm);  // the firmware keeps local time in its timestamp
 
+    srand(seed);
+    data.dice[0] = rand() % 6 + 1; data.dice[1] = rand() % 6 + 1; data.card = rand() % 52;
+    for (int k = 0; k < 6; k++) data.numbers[k] = rand() % 100;
+    if (card >= 0) data.card = card;
+    if (d0) { data.dice[0] = d0; data.dice[1] = d1; }
+
     fb_w = data.width; fb_h = data.height;
     fb = calloc(fb_w, fb_h);
     DrawGUI(&data, store, NULL);
@@ -99,7 +109,7 @@ int main(int argc, char** argv) {
     // Save the small panel the way it is held: portrait clock, landscape calendar.
     int rot = 0;
     if (data.width == 128 && data.height == 296) {
-        if (data.mode == MODE_CALENDAR) rot = data.flip ? 1 : 3;
+        if (data.mode == MODE_CALENDAR || data.mode == MODE_RANDOM) rot = data.flip ? 1 : 3;
         else rot = data.flip ? 2 : 0;
     }
     write_bmp(argv[1], rot, scale < 1 ? 1 : scale);

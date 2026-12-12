@@ -742,6 +742,12 @@ static void S_DrawCalendar(Adafruit_GFX* gfx, tm_t* tm, struct Lunar_Date* Lunar
         GFX_fillRect(gfx, ix + 2, iy + 2, (iw - 4) * level / 100, ih - 4, GFX_BLACK);
         snprintf(buf, sizeof(buf), "%d.%dV", data->voltage / 1000, (data->voltage % 1000) / 100);
         S_TextRight(gfx, ix - 4, 14, font_ui_r13, GFX_BLACK, buf);
+        // room temperature, left of the voltage
+        if (data->temperature > -40 && data->temperature < 85) {
+            int16_t vw = GFX_getUTF8Width(gfx, buf);
+            snprintf(buf, sizeof(buf), "%d°C", data->temperature);
+            S_TextRight(gfx, ix - 4 - vw - 6, 14, font_ui_r13, GFX_BLACK, buf);
+        }
     }
 
     // year
@@ -824,6 +830,88 @@ static void S_DrawClock(Adafruit_GFX* gfx, tm_t* tm, gui_data_t* data) {
     S_TextCentered(gfx, cx, 287, font_ui_b20, GFX_BLACK, buf);
 }
 
+#ifndef GUI_NO_RANDOM
+// A suit symbol of half-height s centred on (cx, cy). suit: 0 spades, 1 hearts, 2 diamonds, 3 clubs.
+static void S_DrawSuit(Adafruit_GFX* gfx, int16_t cx, int16_t cy, int16_t s, uint8_t suit, uint16_t color) {
+    int16_t r = s / 2;
+    switch (suit) {
+        case 1:  // heart: two lobes over a point
+            GFX_fillCircle(gfx, cx - r, cy - r / 2, r, color);
+            GFX_fillCircle(gfx, cx + r, cy - r / 2, r, color);
+            GFX_fillTriangle(gfx, cx - 2 * r + 1, cy - r / 2 + r / 3, cx + 2 * r - 1, cy - r / 2 + r / 3, cx, cy + s,
+                             color);
+            break;
+        case 2:  // diamond
+            GFX_fillTriangle(gfx, cx, cy - s, cx - s * 3 / 4, cy, cx + s * 3 / 4, cy, color);
+            GFX_fillTriangle(gfx, cx, cy + s, cx - s * 3 / 4, cy, cx + s * 3 / 4, cy, color);
+            break;
+        case 0:  // spade: an upside-down heart on a stem
+            GFX_fillCircle(gfx, cx - r, cy + r / 3, r, color);
+            GFX_fillCircle(gfx, cx + r, cy + r / 3, r, color);
+            GFX_fillTriangle(gfx, cx - 2 * r + 1, cy + r / 3 - r / 3, cx + 2 * r - 1, cy + r / 3 - r / 3, cx, cy - s,
+                             color);
+            GFX_fillTriangle(gfx, cx, cy, cx - r * 2 / 3, cy + s, cx + r * 2 / 3, cy + s, color);
+            break;
+        default: {  // club: three leaves on a stem
+            int16_t lr = s * 9 / 20;
+            GFX_fillCircle(gfx, cx, cy - s + lr, lr, color);
+            GFX_fillCircle(gfx, cx - s + lr, cy + lr / 3, lr, color);
+            GFX_fillCircle(gfx, cx + s - lr, cy + lr / 3, lr, color);
+            GFX_fillCircle(gfx, cx, cy, lr / 2, color);
+            GFX_fillTriangle(gfx, cx, cy, cx - r * 2 / 3, cy + s, cx + r * 2 / 3, cy + s, color);
+            break;
+        }
+    }
+}
+
+static void S_DrawDie(Adafruit_GFX* gfx, int16_t x, int16_t y, int16_t size, uint8_t value) {
+    // pip positions on a 3x3 grid, bit n = cell n (row by row)
+    static const uint16_t pips[7] = {0, 0x010, 0x044, 0x054, 0x145, 0x155, 0x16D};
+    GFX_drawRoundRect(gfx, x, y, size, size, size / 6, GFX_BLACK);
+    GFX_drawRoundRect(gfx, x + 1, y + 1, size - 2, size - 2, size / 6 - 1, GFX_BLACK);
+    int16_t step = size * 3 / 11, cx = x + size / 2, cy = y + size / 2;
+    for (uint8_t i = 0; i < 9; i++) {
+        if (!(pips[value <= 6 ? value : 0] & (1 << i))) continue;
+        uint16_t color = value == 1 ? GFX_RED : GFX_BLACK;
+        GFX_fillCircle(gfx, cx + (i % 3 - 1) * step, cy + (i / 3 - 1) * step, value == 1 ? size / 8 : size / 12,
+                       color);
+    }
+}
+
+static void S_DrawCard(Adafruit_GFX* gfx, int16_t x, int16_t y, int16_t w, int16_t h, uint8_t card) {
+    static const char* const ranks[13] = {"A", "2", "3", "4", "5", "6", "7", "8", "9", "10", "J", "Q", "K"};
+    uint8_t rank = card % 13, suit = (card / 13) % 4;
+    uint16_t color = (suit == 1 || suit == 2) ? GFX_RED : GFX_BLACK;
+    GFX_drawRoundRect(gfx, x, y, w, h, 7, GFX_BLACK);
+    GFX_drawRoundRect(gfx, x + 1, y + 1, w - 2, h - 2, 6, GFX_BLACK);
+    // corners
+    S_TextCentered(gfx, x + 17, y + 23, font_ui_b22, color, ranks[rank]);
+    S_DrawSuit(gfx, x + 17, y + 35, 6, suit, color);
+    S_TextCentered(gfx, x + w - 17, y + h - 22, font_ui_b22, color, ranks[rank]);
+    S_DrawSuit(gfx, x + w - 17, y + h - 11, 6, suit, color);
+    // middle
+    S_DrawSuit(gfx, x + w / 2, y + h / 2, 17, suit, color);
+}
+
+static void S_DrawRandom(Adafruit_GFX* gfx, gui_data_t* data) {
+    char buf[4];
+    const int16_t W = data->height, H = data->width, half = W / 2;
+    // left half: two dice and a card
+    S_DrawDie(gfx, 10, 10, 48, data->dice[0]);
+    S_DrawDie(gfx, 10, H - 10 - 48, 48, data->dice[1]);
+    S_DrawCard(gfx, 70, 6, 72, H - 12, data->card);
+    // right half: six numbers
+    GFX_drawFastVLine(gfx, half + 2, 8, H - 16, GFX_RED);
+    GFX_drawFastVLine(gfx, half + 3, 8, H - 16, GFX_RED);
+    const int16_t col_w = (W - half - 4) / 2, row_h = H / 3;
+    for (uint8_t i = 0; i < 6; i++) {
+        int16_t cx = half + 4 + col_w / 2 + (i % 2) * col_w, cy = row_h / 2 + (i / 2) * row_h;
+        snprintf(buf, sizeof(buf), "%02d", data->numbers[i] % 100);
+        S_TextCentered(gfx, cx, cy + 12, font_ui_b32, GFX_BLACK, buf);
+    }
+}
+#endif
+
 static void S_DrawTimeSyncTip(Adafruit_GFX* gfx) {
     const char* title = "SYNC TIME!";
     GFX_setFont(gfx, font_ui_r14);
@@ -863,7 +951,7 @@ void DrawGUI(gui_data_t* data, buffer_callback callback, void* callback_data) {
     LUNAR_SetCalendar(small && IS_VI(data));
     if (small) {
         // The panel is portrait; the calendar is drawn landscape.
-        if (data->mode == MODE_CALENDAR)
+        if (data->mode == MODE_CALENDAR || data->mode == MODE_RANDOM)
             GFX_setRotation(&gfx, data->flip ? GFX_ROTATE_90 : GFX_ROTATE_270);
         else
             GFX_setRotation(&gfx, data->flip ? GFX_ROTATE_180 : GFX_ROTATE_0);
@@ -880,7 +968,11 @@ void DrawGUI(gui_data_t* data, buffer_callback callback, void* callback_data) {
                 S_DrawCalendar(&gfx, &tm, &Lunar, data);
             else if (data->mode == MODE_CLOCK)
                 S_DrawClock(&gfx, &tm, data);
-            if (data->mode != MODE_PICTURE && tm.tm_year + YEAR0 == 2025 && tm.tm_mon + 1 == 1)
+#ifndef GUI_NO_RANDOM
+            else if (data->mode == MODE_RANDOM)
+                S_DrawRandom(&gfx, data);
+#endif
+            if ((data->mode == MODE_CALENDAR || data->mode == MODE_CLOCK) && tm.tm_year + YEAR0 == 2025 && tm.tm_mon + 1 == 1)
                 S_DrawTimeSyncTip(&gfx);
             continue;
         }

@@ -8,7 +8,7 @@
     epd.py scan
     epd.py info  [-d 2CD5]
     epd.py send photo.jpg [-d 2CD5] [--fit cover|contain|stretch] [--rotate 90] [--preview out.png]
-    epd.py mode calendar|clock [-d 2CD5]
+    epd.py mode calendar|clock|random [-d 2CD5]
     epd.py set [--lang vi|en|zh] [--lunar on|off] [--flip on|off] [--week-start sun|mon]
     epd.py clear
 
@@ -129,7 +129,7 @@ class Tag:
     def __init__(self, client, name):
         self.client, self.name = client, name
         self.config = b""
-        self.mtu, self.rle, self.gui, self.partial = 20, False, False, False
+        self.mtu, self.rle, self.gui, self.partial, self.random = 20, False, False, False, False
         self._n = 0
 
     def _on_notify(self, _handle, data):
@@ -144,6 +144,7 @@ class Tag:
             self.rle = "rle=1" in msg
         elif msg.startswith("gui="):
             self.gui, self.partial = "gui=1" in msg, "pr=1" in msg
+            self.random = "r=1" in msg
 
     async def start(self):
         await self.client.start_notify(CHAR, self._on_notify)
@@ -237,7 +238,7 @@ async def cmd_info(args):
             size = MODELS.get(tag.model)
             print(f"model id:  0x{tag.model:02x}" + (f" ({size[0]}x{size[1]} {size[2]})" if size else ""))
         if len(c) > 12:
-            print(f"mode:      {({1: 'calendar', 2: 'clock'}).get(c[11], 'picture')}")
+            print(f"mode:      {({1: 'calendar', 2: 'clock', 3: 'random'}).get(c[11], 'picture')}")
             print(f"week start: {'monday' if c[12] == 1 else 'sunday'}")
         print(f"mtu:       {tag.mtu}   rle: {tag.rle}   display options: {tag.gui}   partial refresh: {tag.partial}")
     finally:
@@ -293,7 +294,9 @@ async def cmd_send(args):
 async def cmd_mode(args):
     tag = await connect(args.device)
     try:
-        await tag.set_time({"calendar": 1, "clock": 2}[args.mode])
+        if args.mode == "random" and not tag.random:
+            sys.exit("This firmware has no random mode.")
+        await tag.set_time({"calendar": 1, "clock": 2, "random": 3}[args.mode])
         log(f"Time set, {args.mode} mode; the screen is refreshing.")
         await asyncio.sleep(args.wait)
     finally:
@@ -354,7 +357,7 @@ def main():
     p.add_argument("--no-dither", action="store_true")
     p.add_argument("--preview", metavar="PNG", help="write what will be shown; with --size nothing is sent")
     p = add("mode", cmd_mode, "set the time and switch to calendar or clock")
-    p.add_argument("mode", choices=["calendar", "clock"])
+    p.add_argument("mode", choices=["calendar", "clock", "random"])
     p = add("set", cmd_set, "change display options")
     p.add_argument("--lang", choices=list(LANGS))
     p.add_argument("--lunar", choices=["on", "off"])
