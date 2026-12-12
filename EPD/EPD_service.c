@@ -70,14 +70,34 @@ static void epd_gui_update(void* p_event_data, uint16_t event_size) {
         .week_start = p_epd->config.week_start,
         .temperature = epd->drv->read_temp(epd),
         .voltage = EPD_ReadVoltage(),
+        .lang = p_epd->config.gui_lang <= GUI_LANG_ZH ? (gui_lang_t)p_epd->config.gui_lang : GUI_LANG_VI,
+        .lunar = p_epd->config.gui_lunar != 0,
+        .flip = p_epd->config.gui_flip == 1,
     };
 
     uint16_t dev_name_len = sizeof(data.ssid);
     uint32_t err_code = sd_ble_gap_device_name_get((uint8_t*)data.ssid, &dev_name_len);
     if (err_code == NRF_SUCCESS && dev_name_len > 0) data.ssid[dev_name_len] = '\0';
 
-    DrawGUI(&data, (buffer_callback)epd->drv->write_image, epd);
-    epd->drv->refresh(epd);
+    // Clock mode: between full refreshes (every hour, and whenever an update is forced) only the
+    // pixels that changed since the previous minute are driven. The previous frame is rendered
+    // again instead of being kept in RAM; it has to match what is on screen, so the voltage shown
+    // is frozen until the next full refresh.
+    static uint16_t shown_voltage = 0;
+    bool partial = !event->full && data.mode == MODE_CLOCK && epd->drv->refresh_partial != NULL &&
+                   shown_voltage != 0 && data.timestamp % 3600 != 0;
+    if (partial) {
+        data.voltage = shown_voltage;
+        data.timestamp -= 60;
+        DrawGUI(&data, (buffer_callback)epd->drv->write_prev, epd);
+        data.timestamp += 60;
+        DrawGUI(&data, (buffer_callback)epd->drv->write_next, epd);
+        epd->drv->refresh_partial(epd);
+    } else {
+        shown_voltage = data.voltage;
+        DrawGUI(&data, (buffer_callback)epd->drv->write_image, epd);
+        epd->drv->refresh(epd);
+    }
     epd->drv->sleep(epd);
     nrf_delay_ms(200);  // for sleep
     EPD_GPIO_Uninit();
@@ -129,6 +149,14 @@ static void epd_send_mtu(ble_epd_t* p_epd) {
     ble_epd_string_send(p_epd, (uint8_t*)buf, strlen(buf));
 }
 
+// Optional features, sent as their own message so it fits the default MTU.
+static void epd_send_caps(ble_epd_t* p_epd) {
+    char buf[20] = {0};
+    bool partial = p_epd->epd != NULL && p_epd->epd->drv->refresh_partial != NULL;
+    snprintf(buf, sizeof(buf), "gui=1 pr=%d", partial ? 1 : 0);
+    ble_epd_string_send(p_epd, (uint8_t*)buf, strlen(buf));
+}
+
 static void epd_service_on_write(ble_epd_t* p_epd, uint8_t* p_data, uint16_t length) {
     NRF_LOG_DEBUG("[EPD]: on_write LEN=%d\n", length);
     NRF_LOG_HEXDUMP_DEBUG(p_data, length);
@@ -161,6 +189,7 @@ static void epd_service_on_write(ble_epd_t* p_epd, uint8_t* p_data, uint16_t len
             }
             epd_send_mtu(p_epd);
             epd_send_time(p_epd);
+            epd_send_caps(p_epd);
             break;
 
         case EPD_CMD_CLEAR:
@@ -207,7 +236,17 @@ static void epd_service_on_write(ble_epd_t* p_epd, uint8_t* p_data, uint16_t len
             if (p_data[1] < 7 && p_data[1] != p_epd->config.week_start) {
                 p_epd->config.week_start = p_data[1];
                 epd_config_write(&p_epd->config);
+                if (p_epd->config.display_mode == MODE_CALENDAR) ble_epd_on_timer(p_epd, timestamp(), true);
             }
+            break;
+
+        case EPD_CMD_SET_GUI:
+            if (length < 3) return;
+            p_epd->config.gui_lang = p_data[1] <= GUI_LANG_ZH ? p_data[1] : GUI_LANG_VI;
+            p_epd->config.gui_lunar = p_data[2] ? 1 : 0;
+            if (length > 3) p_epd->config.gui_flip = p_data[3] ? 1 : 0;
+            epd_config_write(&p_epd->config);
+            if (p_epd->config.display_mode != MODE_PICTURE) ble_epd_on_timer(p_epd, timestamp(), true);
             break;
 
         case EPD_CMD_WRITE_IMAGE: {
@@ -432,7 +471,7 @@ void ble_epd_on_timer(ble_epd_t* p_epd, uint32_t timestamp, bool force_update) {
     // Update calendar on 00:00:00, clock on every minute
     if (force_update || (p_epd->config.display_mode == MODE_CALENDAR && timestamp % 86400 == 0) ||
         (p_epd->config.display_mode == MODE_CLOCK && timestamp % 60 == 0)) {
-        epd_gui_update_event_t event = {p_epd, timestamp};
+        epd_gui_update_event_t event = {p_epd, timestamp, force_update};
         app_sched_event_put(&event, sizeof(epd_gui_update_event_t), epd_gui_update);
     }
 }

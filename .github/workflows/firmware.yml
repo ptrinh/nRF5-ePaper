@@ -1,0 +1,47 @@
+name: Firmware
+
+on:
+  push:
+    paths:
+      - "EPD/**"
+      - "GUI/**"
+      - "SDK/**"
+      - "main.*"
+      - "Makefile.nRF52"
+      - ".github/workflows/firmware.yml"
+  workflow_dispatch:
+
+env:
+  FW_VERSION: "0x30" # keep in sync with APP_VERSION in EPD/EPD_service.h
+
+jobs:
+  nrf52:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+      - name: Install ARM GCC
+        uses: carlosperate/arm-none-eabi-gcc-action@v1
+        id: gcc
+        with:
+          release: "9-2020-q2"
+      - name: Build
+        run: |
+          make -f Makefile.nRF52 GNU_INSTALL_ROOT="${{ steps.gcc.outputs.path }}/" GNU_VERSION=9.3.1
+          arm-none-eabi-size _build/nrf52811_xxaa.out
+      - name: Set up Python for nrfutil
+        uses: actions/setup-python@v6
+        with:
+          python-version: "3.9"
+      - name: Package OTA update
+        run: |
+          pip install nrfutil==6.1.7
+          # sd-req: S112 7.2.0 (0x103) or 7.3.0 (0x126)
+          nrfutil pkg generate --application _build/nrf52811_xxaa.hex --key-file tools/priv.pem \
+            --hw-version 52 --sd-req 0x103,0x126 --application-version "$FW_VERSION" _build/nrf52811_xxaa-ota.zip
+      - uses: actions/upload-artifact@v7
+        with:
+          name: nrf52811_xxaa
+          path: |
+            _build/nrf52811_xxaa.hex
+            _build/nrf52811_xxaa-ota.zip
