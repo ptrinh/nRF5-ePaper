@@ -227,6 +227,9 @@ static void epd_send_caps(ble_epd_t* p_epd) {
 #ifdef GUI_NO_ZH
     langs &= ~0x04;
 #endif
+#ifdef GUI_NO_EN
+    langs &= ~0x02;
+#endif
 #ifdef GUI_NO_RANDOM
     const int rnd = 0;
 #else

@@ -252,8 +252,68 @@ h2 {
     align-self: stretch;
 }
 
-.card-image {
+.card-image,
+.card-firmware {
     grid-column: 1 / -1;
+}
+
+.card-hint {
+    color: var(--dim);
+    margin: -6px 0 16px;
+    line-height: 1.45;
+}
+
+.card-hint a {
+    color: var(--text);
+}
+
+#fw-version {
+    margin: 14px 0 0;
+    font-size: 14px;
+}
+
+.fw-name b {
+    margin-right: 8px;
+}
+
+.fw-name span {
+    color: var(--dim);
+}
+
+.fw-links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+}
+
+a.button {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    padding: 10px 18px;
+    border-radius: 14px;
+    background: var(--glass-hi);
+    color: var(--text);
+    font-weight: 600;
+    text-decoration: none;
+    white-space: nowrap;
+    transition: transform .3s var(--ease), background .2s, color .2s, box-shadow .3s;
+}
+
+a.button:focus-visible {
+    outline: none;
+    background: var(--text);
+    color: #000;
+    transform: scale(1.05);
+}
+
+@media (hover: hover) {
+    a.button:hover {
+        background: var(--text);
+        color: #000;
+        transform: scale(1.05);
+        box-shadow: 0 18px 40px #0009, 0 0 0 1px #fff4;
+    }
 }
 
 /* ---------- Buttons: the tvOS lift ---------- */

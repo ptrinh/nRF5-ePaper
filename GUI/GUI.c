@@ -486,6 +486,7 @@ static const S_Holiday S_HolidaysVILunar[] = {
     {8, 15, 0, "Trung thu"}, {12, 23, 0, "Ông Táo"},
 };
 #endif
+#ifndef GUI_NO_EN
 // United States, fixed dates
 static const S_Holiday S_HolidaysEN[] = {
     {1, 1, 1, "New Year's Day"}, {2, 14, 0, "Valentine's"},  {6, 19, 1, "Juneteenth"},   {7, 4, 1, "July 4th"},
@@ -501,6 +502,7 @@ static const struct {
     {5, 1, 5, 1, "Memorial Day"}, {6, 0, 3, 0, "Father's Day"},   {9, 1, 1, 1, "Labor Day"},
     {10, 1, 2, 1, "Columbus Day"}, {11, 4, 4, 1, "Thanksgiving"},
 };
+#endif
 
 #ifndef GUI_NO_VI
 // Lunar date of the day after year/month/day
@@ -559,6 +561,7 @@ static const char* S_GetHoliday(gui_data_t* data, uint16_t year, uint8_t month, 
         return NULL;
     }
 #endif
+#ifndef GUI_NO_EN
     for (uint8_t i = 0; i < ARRAY_SIZE(S_HolidaysENFloating); i++) {
         uint8_t nth = S_HolidaysENFloating[i].nth;
         bool match = nth == 5 ? day + 7 > thisMonthMaxDays(year, month) : (day - 1) / 7 + 1 == nth;
@@ -574,6 +577,7 @@ static const char* S_GetHoliday(gui_data_t* data, uint16_t year, uint8_t month, 
             return h->name;
         }
     }
+#endif
     return NULL;
 }
 
@@ -934,6 +938,9 @@ void DrawGUI(gui_data_t* data, buffer_callback callback, void* callback_data) {
 #endif
 #ifdef GUI_NO_VI
     if (data->lang == GUI_LANG_VI) data->lang = GUI_LANG_ZH;  // also the default of a new tag
+#endif
+#ifdef GUI_NO_EN  // Chinese only: the fonts hold no Latin text
+    data->lang = GUI_LANG_ZH;
 #endif
 
     tm_t tm = {0};

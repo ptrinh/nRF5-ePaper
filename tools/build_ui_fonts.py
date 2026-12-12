@@ -23,15 +23,18 @@ VI_LOWER = (
 )
 VIETNAMESE = VI_LOWER + VI_LOWER.upper()
 
-# name, weight, pixel size, characters[, characters of builds without Vietnamese (GUI_NO_VI)]
+# name, weight, pixel size, characters by build: "" every language, GUI_NO_VI Chinese + English,
+# GUI_NO_EN Chinese only (it has its own fonts for text; these then only draw digits and a few letters)
+ZH_INFO = " 0123456789ABCDEF.-_°CV"  # voltage, temperature, device id
 FONTS = [
-    ("font_ui_r13", "regular", 13, ASCII + VIETNAMESE + "°", ASCII + "°"),  # info text, temperature
-    ("font_ui_r14", "regular", 14, ASCII),  # weekday header
-    ("font_ui_b16", "bold", 16, ASCII + "á"),  # day numbers, year, month
-    ("font_ui_b20", "bold", 20, " 0123456789/.:-"),  # date under the clock
-    ("font_ui_b22", "bold", 22, ASCII + "ủậứưăáả", ASCII),  # weekday under the clock
-    ("font_ui_b32", "bold", 32, " 0123456789", None),  # random numbers (not in GUI_NO_RANDOM builds)
-    ("font_ui_digits", "bold", 108, "0123456789"),  # clock digits
+    ("font_ui_r13", "regular", 13, {"": ASCII + VIETNAMESE + "°", "GUI_NO_VI": ASCII + "°", "GUI_NO_EN": ZH_INFO}),
+    ("font_ui_r14", "regular", 14, {"": ASCII, "GUI_NO_EN": "SYNC TIME!"}),  # weekday header, time tip
+    ("font_ui_b16", "bold", 16, {"": ASCII + "á", "GUI_NO_EN": " 0123456789"}),  # day numbers, year, month
+    ("font_ui_b20", "bold", 20, {"": " 0123456789/.:-"}),  # date under the clock
+    # weekday under the clock, card ranks
+    ("font_ui_b22", "bold", 22, {"": ASCII + "ủậứưăáả", "GUI_NO_VI": ASCII, "GUI_NO_EN": "AJQK0123456789"}),
+    ("font_ui_b32", "bold", 32, {"": " 0123456789"}, "GUI_NO_RANDOM"),  # random numbers
+    ("font_ui_digits", "bold", 108, {"": "0123456789"}),  # clock digits
 ]
 
 
@@ -100,14 +103,19 @@ def main():
             with open(out) as f:
                 return f.read()
 
-        for name, weight, size, chars, *no_vi in FONTS:
-            if no_vi and no_vi[0] is None:
-                parts.append("#ifndef GUI_NO_RANDOM\n" + convert(name, weight, size, chars) + "#endif\n")
-            elif no_vi:
-                parts.append("#ifndef GUI_NO_VI\n" + convert(name, weight, size, chars) + "#else\n" +
-                             convert(name, weight, size, no_vi[0]) + "#endif\n")
+        for name, weight, size, variants, *unless in FONTS:
+            # most specific build first
+            conds = [c for c in ("GUI_NO_EN", "GUI_NO_VI") if c in variants]
+            if conds:
+                text = ""
+                for k, cond in enumerate(conds):
+                    text += f"#{'if' if k == 0 else 'elif'} defined({cond})\n" + convert(name, weight, size, variants[cond])
+                text += "#else\n" + convert(name, weight, size, variants[""]) + "#endif\n"
             else:
-                parts.append(convert(name, weight, size, chars))
+                text = convert(name, weight, size, variants[""])
+            if unless:
+                text = f"#ifndef {unless[0]}\n" + text + "#endif\n"
+            parts.append(text)
     with open(args.output, "w") as f:
         f.write("\n".join(parts))
 

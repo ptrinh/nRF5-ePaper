@@ -511,6 +511,35 @@ async function connect() {
   updateButtonStatus();
 }
 
+// Point the firmware links at the files of the newest release (pre-releases included, so the
+// GitHub "latest" shortcut cannot be used). Without network the links lead to the releases page.
+async function loadFirmwareLinks() {
+  try {
+    const res = await fetch('https://api.github.com/repos/ptrinh/nRF5-ePaper/releases?per_page=5');
+    if (!res.ok) return;
+    const release = (await res.json()).find((r) => !r.draft && r.assets.some((a) => a.name.startsWith('epd-2.9-')));
+    if (!release) return;
+    for (const link of document.querySelectorAll('[data-fw]')) {
+      const asset = release.assets.find((a) => a.name === link.dataset.fw);
+      if (asset) {
+        link.href = asset.browser_download_url;
+        link.setAttribute('download', '');
+      }
+    }
+    const el = document.getElementById('fw-version');
+    el.dataset.tag = release.tag_name;
+    el.dataset.date = release.published_at.slice(0, 10);
+    showFirmwareVersion();
+  } catch (e) {
+    console.error(e);
+  }
+}
+
+function showFirmwareVersion() {
+  const el = document.getElementById('fw-version');
+  if (el.dataset.tag) el.textContent = t('fwLatest', { tag: el.dataset.tag, date: el.dataset.date });
+}
+
 function setConnectLabel(connected) {
   const button = document.getElementById("connectbutton");
   button.dataset.i18n = connected ? 'disconnect' : 'connect';
@@ -713,6 +742,7 @@ function checkDebugMode() {
 
 document.body.onload = () => {
   initI18n();
+  loadFirmwareLinks();
   textDecoder = new TextDecoder();
   canvas = document.getElementById('canvas');
   ctx = canvas.getContext("2d");

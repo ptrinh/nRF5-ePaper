@@ -286,6 +286,28 @@
 					</div>
 				</div>
 			</section>
+
+			<section class="card card-firmware">
+				<h2 data-i18n="firmwareTitle">Firmware</h2>
+				<p class="card-hint"><span data-i18n="firmwareHint">Pick the build for the language shown on the tag. The .zip file updates over Bluetooth (nRF Connect); the .hex file is for a first flash over SWD.</span> <a href="https://github.com/ptrinh/nRF5-ePaper#2-update--flash-the-firmware" data-i18n="firmwareHelp">How to flash</a></p>
+				<div class="rows">
+					<div class="row fw-row">
+						<span class="fw-name"><b>Latin</b> <span data-i18n="fwLatin">English · Tiếng Việt</span></span>
+						<span class="fw-links">
+							<a class="button" data-fw="epd-2.9-vi-ota.zip" href="https://github.com/ptrinh/nRF5-ePaper/releases">Bluetooth (.zip)</a>
+							<a class="button" data-fw="epd-2.9-vi-full.hex" href="https://github.com/ptrinh/nRF5-ePaper/releases">SWD (.hex)</a>
+						</span>
+					</div>
+					<div class="row fw-row">
+						<span class="fw-name"><b>中文</b> <span data-i18n="fwChinese">Chinese only</span></span>
+						<span class="fw-links">
+							<a class="button" data-fw="epd-2.9-zh-ota.zip" href="https://github.com/ptrinh/nRF5-ePaper/releases">Bluetooth (.zip)</a>
+							<a class="button" data-fw="epd-2.9-zh-full.hex" href="https://github.com/ptrinh/nRF5-ePaper/releases">SWD (.hex)</a>
+						</span>
+					</div>
+				</div>
+				<p class="card-hint" id="fw-version"></p>
+			</section>
 		</div>
 
 		<footer class="footer">

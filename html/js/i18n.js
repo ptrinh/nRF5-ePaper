@@ -70,6 +70,12 @@ const I18N = {
     done: 'Done',
     devMode: 'Developer mode',
     firmware: 'Download firmware',
+    firmwareTitle: 'Firmware',
+    firmwareHint: 'Pick the build for the language shown on the tag. The .zip file updates over Bluetooth (nRF Connect); the .hex file is for a first flash over SWD.',
+    firmwareHelp: 'How to flash',
+    fwLatin: 'English · Tiếng Việt · Random mode',
+    fwChinese: 'Chinese only · Random mode',
+    fwLatest: 'Latest build: {tag}, {date}. Not tested on a real tag yet.',
     normalMode: 'Normal mode',
     inch: '"',
     lowRes: ' low-res',
@@ -189,6 +195,12 @@ const I18N = {
     done: 'Xong',
     devMode: 'Chế độ nhà phát triển',
     firmware: 'Tải firmware',
+    firmwareTitle: 'Firmware',
+    firmwareHint: 'Chọn bản theo ngôn ngữ muốn hiển thị trên tag. File .zip để nạp qua Bluetooth (nRF Connect); file .hex để nạp lần đầu bằng dây SWD.',
+    firmwareHelp: 'Hướng dẫn nạp',
+    fwLatin: 'English · Tiếng Việt · Ngẫu nhiên',
+    fwChinese: 'Chỉ tiếng Trung · Ngẫu nhiên',
+    fwLatest: 'Bản mới nhất: {tag}, {date}. Chưa thử trên tag thật.',
     normalMode: 'Chế độ thường',
     inch: '"',
     lowRes: ' độ phân giải thấp',
@@ -308,6 +320,12 @@ const I18N = {
     done: '完成',
     devMode: '开发模式',
     firmware: '下载固件',
+    firmwareTitle: '固件',
+    firmwareHint: '按标签上要显示的语言选择版本。.zip 文件通过蓝牙升级（nRF Connect）；.hex 文件用于首次通过 SWD 烧录。',
+    firmwareHelp: '烧录说明',
+    fwLatin: '英文 · 越南文 · 随机模式',
+    fwChinese: '仅中文 · 随机模式',
+    fwLatest: '最新版本：{tag}，{date}。尚未在实物上测试。',
     normalMode: '正常模式',
     inch: '寸',
     lowRes: '低分',
@@ -412,6 +430,7 @@ function setLang(lang) {
   currentLang = lang;
   try { localStorage.setItem('lang', lang); } catch (e) { /* storage unavailable */ }
   applyI18n();
+  if (typeof showFirmwareVersion === 'function') showFirmwareVersion();
 }
 
 function initI18n() {
