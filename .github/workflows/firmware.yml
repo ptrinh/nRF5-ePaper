@@ -29,13 +29,12 @@ jobs:
         run: |
           make -f Makefile.nRF52 GNU_INSTALL_ROOT="${{ steps.gcc.outputs.path }}/" GNU_VERSION=9.3.1
           arm-none-eabi-size _build/nrf52811_xxaa.out
-      - name: Set up Python for nrfutil
-        uses: actions/setup-python@v6
-        with:
-          python-version: "3.9"
+      - name: Install uv
+        uses: astral-sh/setup-uv@v6
       - name: Package OTA update
         run: |
-          pip install nrfutil==6.1.7
+          # nrfutil 6.1.7 needs an old Python, which the runner image no longer ships
+          nrfutil() { uv tool run --python 3.9 --from nrfutil==6.1.7 nrfutil "$@"; }
           # sd-req: S112 7.2.0 (0x103) or 7.3.0 (0x126)
           nrfutil pkg generate --application _build/nrf52811_xxaa.hex --key-file tools/priv.pem \
             --hw-version 52 --sd-req 0x103,0x126 --application-version "$FW_VERSION" _build/nrf52811_xxaa-ota.zip
