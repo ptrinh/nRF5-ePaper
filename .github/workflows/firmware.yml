@@ -38,9 +38,21 @@ jobs:
           # sd-req: S112 7.2.0 (0x103) or 7.3.0 (0x126)
           nrfutil pkg generate --application _build/nrf52811_xxaa.hex --key-file tools/priv.pem \
             --hw-version 52 --sd-req 0x103,0x126 --application-version "$FW_VERSION" _build/nrf52811_xxaa-ota.zip
+      - name: Build the full image for a first flash over SWD
+        run: |
+          # bootloader settings + SoftDevice + bootloader + application in one file (see tools/make-ota-nrf52.bat)
+          nrfutil() { uv tool run --python 3.9 --from nrfutil==6.1.7 nrfutil "$@"; }
+          SD=SDK/17.1.0_ddde560/components/softdevice/s112/hex/s112_nrf52_7.3.0_softdevice.hex
+          nrfutil settings generate --family NRF52810 --application _build/nrf52811_xxaa.hex --softdevice "$SD" \
+            --application-version "$FW_VERSION" --bootloader-version 1 --bl-settings-version 1 \
+            --key-file tools/priv.pem --no-backup _build/settings.hex
+          uv tool run --python 3.9 --from intelhex hexmerge.py -o _build/nrf52811_xxaa-full.hex \
+            "$SD" tools/bootloader/bl_nrf52811_xxaa_s112.hex _build/nrf52811_xxaa.hex _build/settings.hex
+          uv tool run --python 3.9 --from intelhex hexinfo.py _build/nrf52811_xxaa-full.hex
       - uses: actions/upload-artifact@v7
         with:
           name: nrf52811_xxaa
           path: |
             _build/nrf52811_xxaa.hex
             _build/nrf52811_xxaa-ota.zip
+            _build/nrf52811_xxaa-full.hex
