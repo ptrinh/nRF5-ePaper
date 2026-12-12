@@ -55,9 +55,19 @@ jobs:
           nrfutil settings generate --family NRF52810 --application _build/nrf52811_xxaa.hex --softdevice "$SD" \
             --application-version "$FW_VERSION" --bootloader-version 1 --bl-settings-version 1 \
             --key-file tools/priv.pem --no-backup _build/settings.hex
-          uv tool run --python 3.9 --from intelhex hexmerge.py --no-start-addr -o _build/nrf52811_xxaa-full.hex \
-            "$SD" tools/bootloader/bl_nrf52811_xxaa_s112.hex _build/nrf52811_xxaa.hex _build/settings.hex
-          uv tool run --python 3.9 --from intelhex hexinfo.py _build/nrf52811_xxaa-full.hex
+          # merge, refusing any overlap; the start addresses of the inputs differ and are dropped
+          uv run --python 3.12 --with intelhex python - "$SD" tools/bootloader/bl_nrf52811_xxaa_s112.hex \
+            _build/nrf52811_xxaa.hex _build/settings.hex <<'PY'
+          import sys
+          from intelhex import IntelHex
+          out = IntelHex()
+          for path in sys.argv[1:]:
+              part = IntelHex(path)
+              part.start_addr = None
+              out.merge(part, overlap="error")
+              print(f"{path}: {part.minaddr():#07x}-{part.maxaddr():#07x}")
+          out.write_hex_file("_build/nrf52811_xxaa-full.hex")
+          PY
       - uses: actions/upload-artifact@v7
         with:
           name: nrf52811_xxaa
