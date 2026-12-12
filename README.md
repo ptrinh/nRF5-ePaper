@@ -62,6 +62,7 @@ The picture stays until you send another one or switch back to calendar or clock
 
 ## More
 
+- [Command-line tool](tools/epd-cli/README.md) to send pictures from a script, a cron job or an AI agent
 - [Supported devices](docs/devices.md)
 - [Building and development](docs/develop.md)
 
@@ -129,5 +130,6 @@ Lưu ý:
 
 ## Xem thêm
 
+- [Công cụ dòng lệnh](tools/epd-cli/README.md) để gửi ảnh từ script, cronjob hoặc AI agent
 - [Thiết bị hỗ trợ](docs/devices.md)
 - [Build và phát triển](docs/develop.md)
