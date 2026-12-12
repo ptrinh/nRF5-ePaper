@@ -9,7 +9,12 @@ on:
       - "main.*"
       - "Makefile.nRF52"
       - ".github/workflows/firmware.yml"
+    tags:
+      - "v*"
   workflow_dispatch:
+
+permissions:
+  contents: write
 
 env:
   FW_VERSION: "0x30" # keep in sync with APP_VERSION in EPD/EPD_service.h
@@ -48,7 +53,7 @@ jobs:
           nrfutil settings generate --family NRF52810 --application _build/nrf52811_xxaa.hex --softdevice "$SD" \
             --application-version "$FW_VERSION" --bootloader-version 1 --bl-settings-version 1 \
             --key-file tools/priv.pem --no-backup _build/settings.hex
-          uv tool run --python 3.9 --from intelhex hexmerge.py -o _build/nrf52811_xxaa-full.hex \
+          uv tool run --python 3.9 --from intelhex hexmerge.py --no-start-addr -o _build/nrf52811_xxaa-full.hex \
             "$SD" tools/bootloader/bl_nrf52811_xxaa_s112.hex _build/nrf52811_xxaa.hex _build/settings.hex
           uv tool run --python 3.9 --from intelhex hexinfo.py _build/nrf52811_xxaa-full.hex
       - uses: actions/upload-artifact@v7
@@ -58,3 +63,10 @@ jobs:
             _build/nrf52811_xxaa.hex
             _build/nrf52811_xxaa-ota.zip
             _build/nrf52811_xxaa-full.hex
+      - name: Attach the files to the release
+        if: startsWith(github.ref, 'refs/tags/v')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release upload "${GITHUB_REF_NAME}" --clobber \
+            _build/nrf52811_xxaa-ota.zip _build/nrf52811_xxaa-full.hex _build/nrf52811_xxaa.hex
