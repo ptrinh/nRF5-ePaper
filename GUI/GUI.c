@@ -158,17 +158,23 @@ static void DrawBattery(Adafruit_GFX* gfx, int16_t x, int16_t y, uint8_t iw, uin
     GFX_fillRect(gfx, x + 2, y + 2, 16 * level / 100, 6, GFX_BLACK);
 }
 
+// ISO 8601 week number. `year` counts from YEAR0, `mon` from 0; `wday` 0 is Sunday.
+static uint8_t WeeksInYear(uint16_t y) {
+    uint8_t p = (y + y / 4 - y / 100 + y / 400) % 7;
+    uint16_t z = y - 1;
+    uint8_t q = (z + z / 4 - z / 100 + z / 400) % 7;
+    return (p == 4 || q == 3) ? 53 : 52;
+}
+
 static uint8_t GetWeekOfYear(uint8_t year, uint8_t mon, uint8_t mday, uint8_t wday) {
-    struct tm tm = {0};
-    tm.tm_year = year;
-    tm.tm_mon = mon;
-    tm.tm_mday = mday;
-    tm.tm_wday = wday;
-    tm.tm_isdst = -1;
-    mktime(&tm);
-    char buffer[3] = {0};
-    strftime(buffer, 3, "%V", &tm);
-    return atoi(buffer);
+    static const uint16_t days_before[12] = {0, 31, 59, 90, 120, 151, 181, 212, 243, 273, 304, 334};
+    uint16_t y = year + YEAR0;
+    bool leap = (y % 4 == 0 && y % 100 != 0) || y % 400 == 0;
+    int16_t yday = days_before[mon] + mday + ((leap && mon > 1) ? 1 : 0);
+    int16_t week = (yday - (wday == 0 ? 7 : wday) + 10) / 7;
+    if (week < 1) return WeeksInYear(y - 1);
+    if (week > WeeksInYear(y)) return 1;
+    return week;
 }
 
 static void DrawDateHeader(Adafruit_GFX* gfx, int16_t x, int16_t y, tm_t* tm, struct Lunar_Date* Lunar,
@@ -419,7 +425,19 @@ static void DrawClock(Adafruit_GFX* gfx, tm_t* tm, struct Lunar_Date* Lunar, gui
  * Small-panel layouts (2.9", 128x296), Vietnamese or English
  * ------------------------------------------------------------------------- */
 
+#ifdef GUI_SMALL_ONLY
+// Build for 128x296 panels only: the layouts for larger panels are left out.
+#define small_layout(data) 1
+#else
 #define small_layout(data) ((data)->width == 128 && (data)->height == 296)
+#endif
+
+// GUI_NO_ZH leaves out Chinese: its fonts, festivals and solar terms.
+#ifdef GUI_NO_ZH
+#define IS_ZH(data) 0
+#else
+#define IS_ZH(data) ((data)->lang == GUI_LANG_ZH)
+#endif
 
 // Indexed by gui_lang_t. Chinese text uses the wqy fonts, which only hold the characters of tools/font.txt.
 static const char* const S_WeekdayShort[3][7] = {
@@ -495,7 +513,7 @@ static void S_NextDayLunar(struct Lunar_Date* lunar, uint16_t year, uint8_t mont
 static const char* S_GetHoliday(gui_data_t* data, uint16_t year, uint8_t month, uint8_t day, uint8_t wday,
                                 struct Lunar_Date* lunar, char* buf, bool* off) {
     *off = false;
-    if (data->lang == GUI_LANG_ZH) {
+    if (IS_ZH(data)) {
         struct Lunar_Date none = {0};
         bool work = false;
         if (year == HOLIDAY_YEAR && GetHoliday(month, day, &work)) *off = !work;
@@ -588,7 +606,7 @@ static const char* S_NextHoliday(gui_data_t* data, uint16_t year, uint8_t month,
         }
         const char* name = S_GetHoliday(data, y, m, d, wday, data->lunar ? &lunar : NULL, buf, &off);
         if (name == NULL) continue;
-        if (data->lang == GUI_LANG_ZH) {
+        if (IS_ZH(data)) {
             if (S_IsSolarTerm(name)) continue;
             snprintf(text, sizeof(text), "离%s还有%d天", name, n);  // the font has no other wording
         } else if (!off) {
@@ -640,7 +658,7 @@ static void S_DrawCalendar(Adafruit_GFX* gfx, tm_t* tm, struct Lunar_Date* Lunar
 
     uint16_t year = tm->tm_year + YEAR0;
     uint8_t month = tm->tm_mon + 1;
-    bool zh = data->lang == GUI_LANG_ZH;
+    bool zh = IS_ZH(data);
     const uint8_t* info_font = zh ? u8g2_font_wqy9_t_lunar : font_ui_r13;
 
     uint8_t first_wday = get_first_day_week(year, month);
@@ -787,7 +805,7 @@ static void S_DrawClock(Adafruit_GFX* gfx, tm_t* tm, gui_data_t* data) {
     snprintf(buf, sizeof(buf), "%02d", tm->tm_min);
     S_TextCentered(gfx, cx, 221, font_ui_digits, GFX_BLACK, buf);
 
-    S_TextCentered(gfx, cx, 263, data->lang == GUI_LANG_ZH ? u8g2_font_wqy12_t_lunar : font_ui_b22, GFX_RED,
+    S_TextCentered(gfx, cx, 263, IS_ZH(data) ? u8g2_font_wqy12_t_lunar : font_ui_b22, GFX_RED,
                    S_Weekday[data->lang][tm->tm_wday]);
     snprintf(buf, sizeof(buf), "%02d/%02d/%d", tm->tm_mday, tm->tm_mon + 1, tm->tm_year + YEAR0);
     S_TextCentered(gfx, cx, 287, font_ui_b20, GFX_BLACK, buf);
@@ -805,6 +823,9 @@ static void S_DrawTimeSyncTip(Adafruit_GFX* gfx) {
 
 void DrawGUI(gui_data_t* data, buffer_callback callback, void* callback_data) {
     if (data->week_start > 6) data->week_start = 0;
+#ifdef GUI_NO_ZH
+    if (data->lang == GUI_LANG_ZH) data->lang = GUI_LANG_EN;
+#endif
 
     tm_t tm = {0};
     struct Lunar_Date Lunar;

@@ -153,7 +153,12 @@ static void epd_send_mtu(ble_epd_t* p_epd) {
 static void epd_send_caps(ble_epd_t* p_epd) {
     char buf[20] = {0};
     bool partial = p_epd->epd != NULL && p_epd->epd->drv->refresh_partial != NULL;
-    snprintf(buf, sizeof(buf), "gui=1 pr=%d", partial ? 1 : 0);
+#ifdef GUI_NO_ZH
+    const int zh = 0;
+#else
+    const int zh = 1;
+#endif
+    snprintf(buf, sizeof(buf), "gui=1 pr=%d zh=%d", partial ? 1 : 0, zh);
     ble_epd_string_send(p_epd, (uint8_t*)buf, strlen(buf));
 }
 

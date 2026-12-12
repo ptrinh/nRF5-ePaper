@@ -442,6 +442,8 @@ function handleNotify(value, idx) {
     } else if (msg.startsWith('gui=')) {
       guiOptionsSupport = msg.includes('gui=1');
       partialRefresh = msg.includes('pr=1');
+      // builds without Chinese fonts report zh=0
+      document.querySelector('#guiLang option[value="2"]').disabled = msg.includes('zh=0');
       updateButtonStatus();
     } else if (debugMode && msg.startsWith('t=') && msg.length > 2) {
       const ts = parseInt(msg.substring(2)) + new Date().getTimezoneOffset() * 60;

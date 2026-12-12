@@ -133,6 +133,13 @@ OPT = -Os -g3
 
 # C flags common to all targets
 CFLAGS += $(OPT)
+# The application has 56 KB (0x19000-0x27000). The full firmware (all panels, Chinese) does not
+# fit when built with GCC, so the default build is for 2.9" tags with Vietnamese and English.
+# VARIANT=full builds everything.
+VARIANT ?= small
+ifeq ($(VARIANT),small)
+CFLAGS += -DGUI_SMALL_ONLY -DGUI_NO_ZH -DEPD_SMALL_ONLY
+endif
 CFLAGS += -DAPP_TIMER_V2
 CFLAGS += -DAPP_TIMER_V2_RTC1_ENABLED
 CFLAGS += -DCONFIG_GPIO_AS_PINRESET
